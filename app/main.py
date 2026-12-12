@@ -14,7 +14,7 @@ from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Stre
 from fastapi.staticfiles import StaticFiles
 from googleapiclient.errors import HttpError
 
-from . import db, gmail, track17
+from . import bettermile, db, gmail, track17
 from .build import DAY_MS, apply_owner, build
 from .parse import parse
 
@@ -23,6 +23,7 @@ log = logging.getLogger("parcelwatch")
 ROOT = Path(__file__).resolve().parent.parent
 POLL_SECONDS = 60
 TRACK_EVERY_S = 3 * 3600
+LIVE_EVERY_S = 5 * 60
 BACKFILL_MAX = 3000
 PARSER_VERSION = hashlib.sha1((ROOT / "app/parse.py").read_bytes()).hexdigest()
 
@@ -44,7 +45,10 @@ def set_sync(**kw) -> None:
 
 def rebuild() -> None:
     msgs = [m | {"facts": json.loads(m["facts"])} for m in db.all_messages() if m["facts"]]
-    state["shipments"] = apply_owner(build(msgs, db.api_data(), marked=db.get("delivered", {})),
+    api = db.api_data()
+    for n, w in db.get("live", {}).items():
+        api.setdefault(n, {"eta": None, "events": []})["window"] = w
+    state["shipments"] = apply_owner(build(msgs, api, marked=db.get("delivered", {})),
                                      db.get("names", {}), set(db.get("hidden", [])))
     state["version"] += 1
     publish("shipments")
@@ -92,8 +96,19 @@ def refresh_tracking(key: str) -> None:
     rebuild()
 
 
+def refresh_live() -> None:
+    """Royal Mail parcels due today: ask the live tracker for its delivery slot."""
+    today = datetime.now().date().isoformat()
+    numbers = {t["number"] for s in state["shipments"] if s["carrier"] == "Royal Mail"
+               and s["status"] in ("active", "problem") and s["eta"] == today for t in s["tracking"]}
+    found = {n: w for n in numbers if (w := bettermile.live(n, os.environ.get("PARCELWATCH_POSTCODE")))}
+    if found:
+        db.put("live", db.get("live", {}) | found)
+        rebuild()
+
+
 def sync_loop() -> None:
-    last_track = 0.0
+    last_track = last_live = 0.0
     while True:
         try:
             if gmail.connected():
@@ -109,6 +124,9 @@ def sync_loop() -> None:
                     set_sync(state="syncing", message="Checking carriers…")
                     refresh_tracking(key)
                     last_track = time.time()
+                if time.time() - last_live > LIVE_EVERY_S:
+                    last_live = time.time()
+                    refresh_live()
                 set_sync(state="idle", message="Up to date", last=int(time.time() * 1000))
         except Exception as e:  # keep the loop alive; surface the error in the UI
             log.exception("sync failed")

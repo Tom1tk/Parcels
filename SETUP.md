@@ -65,6 +65,13 @@ Apps left in **Testing** mode get refresh tokens that **expire after 7 days**, w
 2. Paste it into **Settings → 3. Tracking details** → **Save**.
 3. Free quota: accounts created since 7 Jan 2026 get a **one-time 200 tracking numbers**. To conserve them, Parcels only registers numbers for parcels that are still active (not delivered, updated within 30 days). It then refreshes them every 3 hours at no extra cost.
 
+## Optional — Royal Mail live delivery slot
+On delivery day, Royal Mail parcels are checked every 5 minutes with the live tracker behind royalmail.com's **View live tracking** button. When the van has a route, the card shows its time slot and how many stops are left. To see the more detailed view, put your postcode in a `.env` file next to `run.sh`:
+```
+PARCELWATCH_POSTCODE="AB1 2CD"
+```
+`.env` is git-ignored. Restart the service after changing it.
+
 ---
 
 ## Running it

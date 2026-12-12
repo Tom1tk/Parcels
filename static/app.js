@@ -40,12 +40,13 @@ function clock(hm) {
   const [h, m] = hm.split(":").map(Number);
   return [`${h % 12 || 12}${m ? `:${String(m).padStart(2, "0")}` : ""}`, h >= 12 ? "pm" : "am"];
 }
-// the carrier's slot: "2:30–6:30pm", "11:25am–3:25pm", "by 5pm"
+// the carrier's slot: "2:30–6:30pm", "11:25am–3:25pm", "by 5pm"; live tracking adds "· 4 stops away"
 function slot(w) {
+  const stops = w.stops > 0 ? ` · ${w.stops} stop${w.stops > 1 ? "s" : ""} away` : "";
   const [to, toAp] = clock(w.to);
-  if (!w.from) return `by ${to}${toAp}`;
+  if (!w.from) return `by ${to}${toAp}${stops}`;
   const [from, fromAp] = clock(w.from);
-  return `${from}${fromAp === toAp ? "" : fromAp}–${to}${toAp}`;
+  return `${from}${fromAp === toAp ? "" : fromAp}–${to}${toAp}${stops}`;
 }
 
 let relativeDates = (() => { try { return localStorage.getItem("dates") !== "date"; } catch { return true; } })();

@@ -83,6 +83,10 @@ Parcels has **no login of its own**. Keep it on your home network, or put it beh
 
 Add a [17TRACK](https://api.17track.net) API key in Settings, and active parcels also get carrier scan events and estimates. The free quota is small, so only parcels still on their way are registered. Everything else works without it.
 
+### Royal Mail live slot
+
+On delivery day, Royal Mail parcels show the live tracker's time slot and stops left. That's the one behind "View live tracking" on royalmail.com. Set `PARCELWATCH_POSTCODE` in `.env` to use your postcode for the detailed view (see SETUP.md).
+
 ## How it works
 
 ```

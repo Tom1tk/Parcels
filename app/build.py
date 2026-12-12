@@ -309,8 +309,10 @@ def _assemble(r, templates, learned, transit, api, now_ms) -> dict:
         eta = _estimate(r, hit, transit)
         guessed = bool(eta)
     # newest slot for that day wins: Evri's "delivery time has been updated" replaces the morning's estimate
-    window = next(({k: w[k] for k in ("from", "to")} for m in reversed(msgs)
-                   if (w := m["facts"].get("window")) and w["day"] == eta), None) if eta else None
+    live = next((w for n in tracking if (w := api.get(n, {}).get("window")) and w["day"] == eta), None)
+    window = {k: live[k] for k in ("from", "to", "stops")} if live else next(
+        ({k: w[k] for k in ("from", "to")} for m in reversed(msgs)
+         if (w := m["facts"].get("window")) and w["day"] == eta), None) if eta else None
     links = []
     for n in tracking:
         tmpl = CARRIERS.get(r["tracking"][n] or r["carrier"] or "", (None,) * 4)[3] or GENERIC_TRACK_URL
