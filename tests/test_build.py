@@ -251,14 +251,14 @@ def test_courier_email_relayed_by_an_ebay_seller_joins_the_order():
 
 
 def test_live_tracking_slot_beats_the_email_slot_for_the_same_day():
-    from app.bettermile import window
+    from app.rmlive import window
     num, evri = "H01HYA0012345678", "Evri <noreply@evri.com>"
     ms = [mail(1.3, "Your parcel is out for delivery", evri, f"Tracking number {num}. Your courier is delivering your parcel today. Estimated delivery time 17:00 - 19:00")]
-    live = window({"status": {"type": "OUT_FOR_DELIVERY", "remainingStops": 4,
-                              "etaTimestampMin": "2026-09-02T13:10:00Z", "etaTimestampMax": "2026-09-02T14:10:00Z"}})
+    live = window({"status": "IN_TRANSIT", "stopsAway": 4,
+                   "deliveryWindow": {"startTime": "2026-09-02T13:10:00.123456Z", "endTime": "2026-09-02T14:10:00Z"}})
     assert live["day"] == "2026-09-02" and live["stops"] == 4
     [s] = build(ms, {num: {"eta": None, "events": [], "window": live}}, now_ms=T0 + int(1.4 * DAY))
     assert s["window"] == {k: live[k] for k in ("from", "to", "stops")}
     [s] = build(ms, {num: {"eta": None, "events": [], "window": live | {"day": "2026-09-01"}}}, now_ms=T0 + int(1.4 * DAY))
     assert s["window"] == {"from": "17:00", "to": "19:00"}  # yesterday's live slot doesn't apply
-    assert window({"status": {"type": "UNKNOWN"}}) is None
+    assert window({"status": "IN_TRANSIT", "deliveryWindow": None}) is None

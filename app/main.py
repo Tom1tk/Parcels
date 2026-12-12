@@ -14,7 +14,7 @@ from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Stre
 from fastapi.staticfiles import StaticFiles
 from googleapiclient.errors import HttpError
 
-from . import bettermile, db, gmail, track17
+from . import db, gmail, rmlive, track17
 from .build import DAY_MS, apply_owner, build
 from .parse import parse
 
@@ -101,7 +101,7 @@ def refresh_live() -> None:
     today = datetime.now().date().isoformat()
     numbers = {t["number"] for s in state["shipments"] if s["carrier"] == "Royal Mail"
                and s["status"] in ("active", "problem") and s["eta"] == today for t in s["tracking"]}
-    found = {n: w for n in numbers if (w := bettermile.live(n, os.environ.get("PARCELWATCH_POSTCODE")))}
+    found = {n: w for n in numbers if (w := rmlive.live(n))}
     if found:
         db.put("live", db.get("live", {}) | found)
         rebuild()

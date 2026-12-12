@@ -85,7 +85,7 @@ Add a [17TRACK](https://api.17track.net) API key in Settings, and active parcels
 
 ### Royal Mail live slot
 
-On delivery day, Royal Mail parcels show the live tracker's time slot and stops left. That's the one behind "View live tracking" on royalmail.com. Set `PARCELWATCH_POSTCODE` in `.env` to use your postcode for the detailed view (see SETUP.md).
+On delivery day, Royal Mail parcels show the live tracker's time slot and stops left. That's the one behind "View live tracking" on royalmail.com.
 
 ## How it works
 
